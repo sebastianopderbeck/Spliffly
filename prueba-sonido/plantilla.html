@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Escuchar __NOMBRE__</title>
+<style>
+body{margin:0;background:#431436;color:#ffeef4;font:17px/1.5 system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:40px 20px}h1{font-size:32px;line-height:1.1;margin:0 0 8px;overflow-wrap:anywhere}
+button{font:inherit;color:inherit;background:#5e2450;border:0;border-radius:10px;padding:14px 16px;cursor:pointer;text-align:left}
+button[aria-pressed=true]{background:#ff9dbd;color:#3b0b2a}button:focus-visible{outline:3px solid #fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:22px 0}#original{grid-column:1/-1}
+small{display:block;opacity:.85}input{width:100%;accent-color:#ff9dbd}
+</style></head><body><main><h1>__NOMBRE__</h1>
+<p>Cambiá de versión mientras suena: sigue desde el mismo punto. El volumen es el que va a tener el plugin.</p>
+<div class="grid">
+<button id="original">Original<small>Sin procesar</small></button>
+<button id="color-50">Color 50<small>Mitad original, mitad afinado</small></button>
+<button id="color-100">Color 100<small>Todo afinado</small></button>
+<button id="color-150">Color 150<small>Afinado con algo de resonancia</small></button>
+<button id="color-200">Color 200<small>Resonancia al máximo</small></button>
+</div>
+<button id="play">Reproducir</button><p><input id="pos" type="range" min="0" max="1" step="0.001" value="0" aria-label="Posición"></p>
+</main><script>
+const names=['original','color-50','color-100','color-150','color-200'];
+const players=Object.fromEntries(names.map(name=>{const player=new Audio(name+'.wav');player.preload='auto';player.loop=true;return[name,player]}));
+const byId=id=>document.getElementById(id);
+let current='original';
+const show=()=>{names.forEach(name=>byId(name).setAttribute('aria-pressed',name===current));byId('play').textContent=players[current].paused?'Reproducir':'Pausar'};
+const select=async name=>{const previous=players[current],next=players[name];if(name!==current){next.currentTime=previous.currentTime;previous.pause();current=name}await next.play();show()};
+names.forEach(name=>byId(name).addEventListener('click',()=>select(name)));
+byId('play').addEventListener('click',async()=>{const player=players[current];if(player.paused)await player.play();else player.pause();show()});
+byId('pos').addEventListener('input',event=>{const player=players[current];player.currentTime=event.target.value*player.duration});
+setInterval(()=>{const player=players[current];if(player.duration&&document.activeElement!==byId('pos'))byId('pos').value=player.currentTime/player.duration},100);
+byId('pos').addEventListener('change',()=>byId('pos').blur());
+show();
+</script></body></html>

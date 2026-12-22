@@ -21,6 +21,9 @@ add_library(spliffly_engine STATIC
 target_include_directories(spliffly_engine PUBLIC src)
 target_compile_options(spliffly_engine PRIVATE $<IF:$<CXX_COMPILER_ID:MSVC>,/W4,-Wall;-Wextra>)
 
+add_executable(spliffly_render tools/render.cpp)
+target_link_libraries(spliffly_render PRIVATE spliffly_engine)
+
 include(FetchContent)
 FetchContent_Declare(Catch2 GIT_REPOSITORY https://github.com/catchorg/Catch2.git GIT_TAG v3.8.1 GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(Catch2)
