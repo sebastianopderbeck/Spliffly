@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mockup rueda con personaje</title>
+<meta name="description" content="Interactive interface mockup for a VST3 audio effect that snaps sound to a musical scale. A plum panel with a pink wheel of twelve notes, a color knob and a cartoon glass water pipe character holding a leaf. Turning the knob fills and tints its water, opens its smile and makes it puff smoke. Click notes, change key and scale, drag the frequency range.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0f);--ink:light-dark(#141414,#f2f2f0);--sub:light-dark(#55555a,#a9a9ae)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,Arial,sans-serif;overflow-x:clip}
+main{padding:32px max(3vw,16px) 48px;max-width:1150px;margin:auto}
+.stage{width:300px;height:440px;flex:none;background:#ffc3d6;border-radius:12px}.stage svg{display:block;width:100%;height:100%}
+.four{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:12px}.four figure{margin:0;border-radius:12px;overflow:hidden;background:#ffc3d6}.four svg{display:block;width:100%;height:290px}.four figcaption{background:#431436;color:#ffeef4;padding:10px 14px}
+h1{font-size:38px;line-height:1.05;margin:0 0 12px;font-weight:650}
+h2{font-size:25px;line-height:1.15;margin:0 0 6px;font-weight:650}
+p{margin:0 0 10px;max-width:68ch}.sub{color:var(--sub)}
+.scroll{overflow-x:auto;padding:14px 0 18px}
+.pl{--r:10px;color:var(--t);background:var(--p);border-radius:14px;padding:14px;margin:auto;font-size:13px;box-shadow:0 14px 34px #0005;position:relative}
+.pl button,.pl select{font:inherit;color:inherit;background:var(--c);border:0;border-radius:8px;min-height:36px;padding:0 13px;cursor:pointer}
+.pl select option{color:#111;background:#fff}
+.pl button[aria-pressed=true]{background:var(--a);color:var(--ai)}
+.pl :focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.row{display:flex;align-items:center;gap:10px}.row>.g{flex:1}
+.logo{font-size:21px;font-weight:680;font-stretch:120%}
+canvas{display:block;width:100%;border-radius:var(--r);background:var(--d);touch-action:none;cursor:ew-resize}
+.kn{position:relative;display:grid;justify-items:center;gap:2px;text-align:center}
+.kn svg{width:var(--s,64px);height:var(--s,64px);display:block}
+.kn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.kn:focus-within svg{outline:2px solid var(--a);border-radius:50%}
+.kn b{font-weight:600;font-variant-numeric:tabular-nums}
+.box{background:var(--b);border-radius:var(--r);padding:12px}
+.keys{position:relative;display:flex;gap:2px;height:104px;width:224px}
+.pl .keys button{padding:0;border-radius:0 0 5px 5px;background:var(--w);min-height:0}
+.keys .wk{flex:1}.pl .keys .bk{position:absolute;top:0;width:19px;height:62px;background:var(--k);box-shadow:0 0 0 2px var(--b)}
+.pl .keys button.on{background:var(--a)}
+.pop{position:absolute;z-index:2;right:14px;top:64px;width:300px;background:var(--b);box-shadow:0 8px 26px #0009;border-radius:10px;padding:14px;display:grid;gap:12px}
+[hidden]{display:none!important}
+.off canvas,.off .wheel{opacity:.3;filter:grayscale(1)}
+#C{--p:#431436;--b:#330d29;--d:#280920;--c:#5e2450;--t:#ffeef4;--a:#ff9dbd;--ai:#3b0b2a;width:1060px;--dry:#9b7bd8;--res:#ffe3ec}
+#C canvas.st{height:84px}
+.wheel{position:relative;flex:none;width:360px;height:360px}.wheel>canvas{position:absolute;inset:0;width:360px;height:360px;background:none;pointer-events:none}
+.wheel>svg{position:absolute;inset:0;width:100%;height:100%}.wheel path[data-n]{cursor:pointer;stroke:var(--p);stroke-width:4}
+.wheel text{pointer-events:none;font-size:15px;font-weight:600;text-anchor:middle;dominant-baseline:central}
+.wheel .kn{position:absolute;left:125px;top:112px;width:110px}
+</style></head><body>
+<main><h1>La rueda con su personaje</h1>
+<p>Arrastrá la perilla Color hacia los lados y mirá cómo cambia. También podés tocar notas, cambiar la escala y mover los límites del espectro. <span class="sub">El sonido está simulado.</span></p>
+<div class="scroll"><div class="pl" id="C"></div></div><h2>Cómo cambia al subir Color</h2><div class="four" id="F"></div></main>
+<script>
+{
+const N=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],BK=[1,3,6,8,10];
+const SC={'Mayor':[0,2,4,5,7,9,11],'Menor':[0,2,3,5,7,8,10],'Pentatónica mayor':[0,2,4,7,9],'Pentatónica menor':[0,3,5,7,10],'Frigia dominante':[0,1,4,5,7,8,10],'Cromática':[...N.keys()]};
+const S={root:4,scale:'Pentatónica menor',notes:new Set(),color:130,morph:40,gate:25,pitch:0,tune:0,gain:0,lo:50,hi:100,on:true,midi:false,hq:true,morphOn:true,gateOn:false,big:true,multi:false,mute:false,spec:false,set:false};
+const L=43,H=115,$=(q,e=document)=>[...e.querySelectorAll(q)];
+const setScale=()=>{S.notes=new Set(SC[S.scale].map(n=>(n+S.root)%12))};setScale();
+const V={color:['Color',0,200,''],morph:['Morph',0,100,'%'],gate:['Gate',0,100,'%'],pitch:['Pitch',-12,12,' st'],tune:['Tuning',-100,100,' ct'],gain:['Gain',-24,24,' dB']};
+const kn=(k,s=64)=>`<label class="kn" style="--s:${s}px"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 50A25 25 0 1 1 50 50" fill="none" stroke="var(--c)" stroke-width="5" stroke-linecap="round"/><path data-arc="${k}" d="M14 50A25 25 0 1 1 50 50" pathLength="100" fill="none" stroke="var(--a)" stroke-width="5"/><circle cx="32" cy="32" r="17" fill="var(--c)"/><line data-ptr="${k}" x1="32" y1="17" x2="32" y2="25" stroke="var(--t)" stroke-width="3"/></svg><span>${V[k][0]}</span><b data-out="${k}"></b><input type="range" aria-label="${V[k][0]}" data-v="${k}" min="${V[k][1]}" max="${V[k][2]}"></label>`;
+const tg=(k,on,off=on)=>`<button data-t="${k}" data-on="${on}" data-off="${off}"></button>`;
+const key=`<select data-s="root" aria-label="Tónica">${N.map((n,i)=>`<option value="${i}">${n}</option>`).join('')}</select><select data-s="scale" aria-label="Escala">${Object.keys(SC).map(n=>`<option>${n}</option>`).join('')}</select>`;
+const spec=`<div class="row">${tg('morphOn','Morph')}${tg('gateOn','Gate')}<span class="g"></span>${tg('big','FFT 1024','FFT 512')}</div><div class="row" style="justify-content:space-around">${kn('morph')}${kn('gate')}</div>`;
+const sett=`<div class="row" style="justify-content:space-between">${kn('pitch')}${kn('tune')}${kn('gain')}</div><div>${tg('multi','Multirate: sí','Multirate: no')}</div>`;
+const lat=tg('hq','Alta calidad','Latencia 0');
+const top=(mid='')=>`<div class="row" style="margin-bottom:12px">${tg('on','Activo','Bypass')}<span class="logo">Spliffly</span><span class="g"></span>${mid}${tg('set','Ajustes')}</div><div class="pop" data-pop="set">${sett}</div>`;
+const W=[0,2,4,5,7,9,11];
+const keys=`<div class="keys">${W.map(n=>`<button class="wk" data-n="${n}" aria-label="${N[n]}"></button>`).join('')}${BK.map(n=>`<button class="bk" data-n="${n}" aria-label="${N[n]}" style="left:${W.filter(w=>w<n).length*32.3-10.5}px"></button>`).join('')}</div>`;
+const pt=(r,a)=>[180+r*Math.sin(a),180-r*Math.cos(a)].join(' '),R=Math.PI/6;
+C.innerHTML=top(tg('midi','MIDI'))+`<div class="row" style="gap:22px"><div class="wheel"><svg viewBox="0 0 360 360">${N.map((n,i)=>{const a=(i-.5)*R,b=(i+.5)*R,[x,y]=pt(156,i*R).split(' ');return`<path data-n="${i}" tabindex="0" role="button" aria-label="${n}" d="M${pt(178,a)}A178 178 0 0 1 ${pt(178,b)}L${pt(134,b)}A134 134 0 0 0 ${pt(134,a)}Z"/><text data-l="${i}" x="${x}" y="${y}">${n}</text>`}).join('')}</svg><canvas data-c="w"></canvas>${kn('color',96)}</div><div class="stage"><svg id="ch" viewBox="-14 -70 392 536" role="img" aria-label="Personaje que reacciona a Color"></svg></div><div class="g" style="display:grid;gap:12px"><div class="row">${key}</div><div class="box" style="display:grid;gap:10px">${spec}</div><canvas class="st" data-c="a"></canvas><div class="row">${tg('mute','Solo rango')}<span class="g"></span>${lat}</div></div></div>`;
+const mixc=(a,b,t)=>'#'+[0,2,4].map(i=>Math.round(parseInt(a.substr(i,2),16)*(1-t)+parseInt(b.substr(i,2),16)*t).toString(16).padStart(2,'0')).join('');
+const bong=(color,t,id)=>{const m=Math.min(color,100)/100,x=Math.max(0,color-100)/100,K='#2a0820',st=`stroke="${K}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"`;
+ const w=x>.5?mixc('ffc93c','ff5c98',x*2-1):x?mixc('6cc24a','ffc93c',x*2):mixc('b9a5b8','6cc24a',m),lf=mixc('9a9a78','45b03c',m),o=.04+m*.42+x*.54,gl='#e4f3f7';
+ const body='M134 48V195C90 208 70 240 70 276C70 326 108 358 160 358C212 358 250 326 250 276C250 240 230 208 186 195V48Z';
+ const lv=322-m*78-x*34,wv=Math.sin(t*2)*(2+x*4),lid=m<.12?1:Math.max(.16,.62-m*.46)+x*.36,sc=mixc('ffffff','ff9aa5',x);
+ const eye=(cx,n)=>`<clipPath id="${id}e${n}"><circle cx="${cx}" cy="250" r="25"/></clipPath><g clip-path="url(#${id}e${n})"><rect x="${cx-26}" y="224" width="52" height="52" fill="${sc}"/><circle cx="${cx+3}" cy="${254+x*2}" r="${10+x*2}" fill="#7a2a62"/><circle cx="${cx+3}" cy="${254+x*2}" r="5" fill="${K}"/><circle cx="${cx}" cy="250" r="2.5" fill="#fff"/><rect x="${cx-27}" y="${224-3}" width="54" height="${3+lid*50}" fill="#a9d3df" stroke="${K}" stroke-width="4"/></g><circle cx="${cx}" cy="250" r="25" fill="none" ${st}/>${lid===1?`<path d="M${cx-16} 256Q${cx} 268 ${cx+16} 256" fill="none" ${st}/>`:''}`;
+ const mouth=`M116 294Q160 310 206 292Q202 ${302+o*38} 160 ${308+o*42}Q120 ${304+o*36} 116 294Z`;
+ const limb=d=>`<path d="${d}" fill="none" stroke="${K}" stroke-width="13" stroke-linecap="round"/>`;
+ const glove=(a,b,r)=>`<g transform="translate(${a} ${b}) rotate(${r})"><path d="M-13 9C-24 4 -23 -7 -13 -8C-17 -24 -4 -26 -2 -14C1 -29 14 -26 12 -12C22 -18 27 -6 17 1C16 14 0 19 -13 9Z" fill="#fff" ${st}/><path d="M-12 12Q1 20 14 10" fill="none" ${st}/></g>`;
+ const hy=344-m*92-x*34+Math.sin(t*2.4)*3*m,hx=300+m*10,gy=356-m*70,ls=.5+m*.34+x*.2;
+ const leaf=`<g transform="translate(${hx} ${hy-6}) rotate(${118-m*106+Math.sin(t*2)*4*m}) scale(${ls})"><path d="M0 0V-34" stroke="${K}" stroke-width="9" stroke-linecap="round"/><g transform="translate(0 -34)">${[[-112,42],[112,42],[-74,66],[74,66],[-37,84],[37,84],[0,98]].map(([a,l])=>`<g transform="rotate(${a})"><path d="M0 0C-7 ${-l*.2} -17 ${-l*.35} -13 ${-l*.55}L-15 ${-l*.62}L-8 ${-l*.76}L0 ${-l}L8 ${-l*.76}L15 ${-l*.62}L13 ${-l*.55}C17 ${-l*.35} 7 ${-l*.2} 0 0Z" fill="${lf}" stroke="${K}" stroke-width="5" stroke-linejoin="round"/><path d="M0 -8V${-l*.75}" stroke="#ffffff80" stroke-width="3"/></g>`).join('')}</g></g>`;
+ const puffs=x?[...Array(7)].map((_,i)=>{const p=(t*.16+i/7)%1;return`<circle cx="${152+Math.sin(p*7+i)*(8+p*44)}" cy="${28-p*(44+x*70)}" r="${(9+p*27)*(.55+x*.45)}" fill="#fff6f9" stroke="${K}" stroke-width="3" opacity="${Math.min(1,(1-p)*2.2)*Math.min(1,x*4)}"/>`}).join(''):'';
+ const bub=[...Array(9)].map((_,i)=>{const p=(t*(.12+m*.2+x*.3)+i*.37)%1,y=350-p*(350-lv);return`<circle cx="${92+(i*47)%138}" cy="${y}" r="${3+i%3*2}" fill="#fff" opacity="${m*.6}"/>`}).join('');
+ const shoe=(s,X)=>`<g transform="translate(${X} 0) scale(${s} 1)"><path d="M-16 408H16V440H-46Q-50 424 -28 421Q-16 418 -16 408Z" fill="#ff6f9f" ${st}/><path d="M-49 438H18V449H-47Q-52 444 -49 438Z" fill="#fff" ${st}/><path d="M-27 422L-20 431M-17 416L-10 425" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g>`;
+ return`<defs><clipPath id="${id}b"><path d="${body}"/></clipPath><clipPath id="${id}m"><path d="${mouth}"/></clipPath></defs><ellipse cx="164" cy="451" rx="112" ry="9" fill="#2a082033"/>
+ ${limb('M140 366L132 412')}${limb('M184 366L194 412')}${shoe(1,132)}${shoe(-1,194)}
+ <g transform="rotate(${-5+Math.sin(t*2.4)*x*4} 162 400)">${puffs}${limb(`M82 312Q34 ${318+m*14} 22 ${gy}`)}
+ <path d="M92 246L40 196" stroke="${K}" stroke-width="19" stroke-linecap="round"/><path d="M92 246L40 196" stroke="#c78a4b" stroke-width="10" stroke-linecap="round"/><path d="M16 186L46 170L52 192L36 208Z" fill="#8c4a2f" ${st}/><ellipse cx="31" cy="177" rx="16" ry="6" transform="rotate(-28 31 177)" fill="${x?mixc('ff9b3d','ff3d2e',.5+.5*Math.sin(t*5)):'#4f7a35'}" stroke="${K}" stroke-width="4"/>
+ <path d="${body}" fill="${gl}"/><g clip-path="url(#${id}b)"><path d="M60 ${lv}Q110 ${lv-6-wv} 160 ${lv}T262 ${lv}V370H60Z" fill="${w}"/><path d="M60 ${lv}Q110 ${lv-6-wv} 160 ${lv}T262 ${lv}" fill="none" stroke="#fff" stroke-width="5" opacity=".6"/>${bub}${x?`<rect x="130" y="48" width="60" height="170" fill="#fff6f9" opacity="${x*.8}"/>`:''}<path d="M146 60V186" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path d="M88 262Q92 232 114 218" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path d="M134 104H148M134 122H148M186 104H172M186 122H172" stroke="${K}" stroke-width="4" stroke-linecap="round"/></g><path d="${body}" fill="none" ${st}/>
+ <rect x="120" y="32" width="80" height="18" rx="9" fill="${gl}" ${st}/><rect x="108" y="352" width="104" height="18" rx="9" fill="${gl}" ${st}/>
+ <g fill="#ff6f9f" opacity="${.15+m*.35+x*.4}"><ellipse cx="96" cy="286" rx="14" ry="9"/><ellipse cx="226" cy="284" rx="14" ry="9"/></g>
+ ${eye(132,1)}${eye(190,2)}<path d="M108 ${220-m*6}Q126 ${206-m*12} 146 ${218-m*5}M176 ${218-m*5}Q196 ${206-m*12} 214 ${221-m*6}" fill="none" stroke="#5c2a16" stroke-width="9" stroke-linecap="round"/>
+ <path d="${mouth}" fill="#7d1838"/><g clip-path="url(#${id}m)"><path d="M110 288H210V${298+o*10}Q160 ${312+o*10} 110 ${300+o*10}Z" fill="#fff"/><ellipse cx="166" cy="${318+o*32}" rx="28" ry="${4+o*15}" fill="#ff6f8f"/></g><path d="${mouth}" fill="none" ${st}/>
+ ${limb(`M242 310Q282 ${334-m*6} ${hx} ${hy}`)}${leaf}${glove(hx,hy,-10)}${glove(22,gy,-30+m*20)}</g>`};
+const P=[];[53,57,60,64,67].forEach((f,i)=>{for(let h=1;h<13;h++){const p=f+12*Math.log2(h)+Math.sin(i*7+h)*.3;if(p<H)P.push({p,a:h**-.6,s:i*3+h})}});
+const near=p=>{let b=null;for(let m=L;m<=H;m++)if(S.notes.has(m%12)&&(b===null||Math.abs(m-p)<Math.abs(b-p)))b=m;return b??p};
+const lines=t=>{const o=[],mix=S.on?Math.min(S.color,100)/100:0,res=S.on?Math.max(0,S.color-100)/100:0;
+ for(const q of P){const a=q.a*(.72+.28*Math.sin(t*2+q.s)),inn=q.p>=S.lo&&q.p<=S.hi;
+  if(!inn){if(!S.mute)o.push([q.p,a*.35,'dry']);continue}
+  if(mix<1)o.push([q.p,a*(1-mix),'dry']);
+  if(mix&&!(S.gateOn&&a<S.gate/100))o.push([near(q.p+S.pitch)+S.tune/100,a*mix,'a'])}
+ if(res)for(let m=Math.ceil(S.lo);m<=S.hi;m++)if(S.notes.has(m%12))o.push([m,res*.32*(S.morphOn?1-S.morph/130:1)*(.8+.2*Math.sin(t+m)),'res']);
+ return o};
+const draw=ms=>{document.getElementById('ch').innerHTML=bong(S.on?S.color:0,ms/1000,'c');for(const c of $('canvas')){const w=c.clientWidth,h=c.clientHeight,d=devicePixelRatio||1;if(!w)continue;
+ if(c.width!==Math.round(w*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
+ const x=c.getContext('2d'),cs=getComputedStyle(c),col=k=>cs.getPropertyValue('--'+k).trim(),u=w/(H-L),X=p=>(p-L)*u,ls=lines(ms/1000);if(c.dataset.c==='b'&&S.on)for(const q of P)if(q.p>=S.lo&&q.p<=S.hi)ls.unshift([q.p,q.a*.6,'dry']);
+ x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);
+ if(c.dataset.c==='w'){for(const[p,a,k]of ls){const g=p*R,r=64+(p-L)/(H-L)*62;x.globalAlpha=Math.min(1,a+.12);x.strokeStyle=col(k);x.lineWidth=2+a*5;x.beginPath();x.arc(180,180,r,g-Math.PI/2-.07-a*.13,g-Math.PI/2+.07+a*.13);x.stroke()}x.globalAlpha=1;continue}
+ const b=c.dataset.c==='b',kh=b?70:0,y=h-kh;
+ if(b)for(let m=L;m<H;m++){const n=m%12,on=S.notes.has(n),bk=BK.includes(n);x.fillStyle=on?'#ffffff12':'#0000';x.fillRect(X(m-.5),0,u,y);x.fillStyle=bk||!on?'#f3f2ef':col('a');x.fillRect(X(m-.5)+.5,y,u-1,kh);if(bk){x.fillStyle=on?col('a'):'#2c2c30';x.fillRect(X(m-.5)+.5,y,u-1,44)}if(n===0){x.fillStyle=on?'#fff':'#1b1b1c';x.font='600 11px Archivo,Arial';x.textAlign='center';x.fillText('C'+(m/12-1),X(m),h-8)}}
+ for(const[p,a,k]of ls){const hh=b?y*(.12+.84*Math.min(1,a)):h,g=x.createLinearGradient(0,y-hh,0,y),cc=col(k);x.globalAlpha=b?Math.min(1,.45+a):Math.min(1,a*1.25);
+  if(b){x.fillStyle=cc}else{g.addColorStop(0,cc+'00');g.addColorStop(.35,cc);g.addColorStop(.65,cc);g.addColorStop(1,cc+'00');x.fillStyle=g}
+  const lw=k==='res'?u*.9:Math.max(2,u*.5);x.fillRect(X(p)-lw/2,y-hh,lw,hh)}
+ x.globalAlpha=.45;x.fillStyle=col('d');x.fillRect(0,0,X(S.lo),y);x.fillRect(X(S.hi),0,w,y);x.globalAlpha=1;x.fillStyle='#fff';for(const e of[S.lo,S.hi]){x.fillRect(X(e)-1,0,2,y);x.fillRect(X(e)-4,y/2-14,8,28)}
+}};
+const sync=()=>{for(const e of $('[data-v]')){const k=e.dataset.v;e.value=S[k]}
+ for(const k in V){const[,a,b,u]=V[k],f=(S[k]-a)/(b-a);$(`[data-out=${k}]`).forEach(e=>e.textContent=S[k]+u);$(`[data-arc=${k}]`).forEach(e=>e.setAttribute('stroke-dasharray',f*100+' 200'));$(`[data-ptr=${k}]`).forEach(e=>e.setAttribute('transform',`rotate(${-135+f*270} 32 32)`))}
+ $('[data-t]').forEach(e=>{const v=S[e.dataset.t];e.textContent=v?e.dataset.on:e.dataset.off;e.setAttribute('aria-pressed',v)});
+ $('[data-s]').forEach(e=>e.value=S[e.dataset.s]);$('[data-pop]').forEach(e=>e.hidden=!S[e.dataset.pop]);
+ $('.keys [data-n]').forEach(e=>{const v=S.notes.has(+e.dataset.n);e.classList.toggle('on',v);e.setAttribute('aria-pressed',v)});
+ $('path[data-n]').forEach(e=>{const v=S.notes.has(+e.dataset.n);e.setAttribute('fill',v?'var(--a)':'var(--c)');e.setAttribute('aria-pressed',v)});
+ $('[data-l]').forEach(e=>e.setAttribute('fill',S.notes.has(+e.dataset.l)?'var(--ai)':'var(--t)'));
+ $('.pl').forEach(e=>e.classList.toggle('off',!S.on));if(still.matches)draw(900)};
+const still=matchMedia('(prefers-reduced-motion:reduce)');
+const flip=n=>{S.notes.has(n)?S.notes.delete(n):S.notes.add(n);sync()};
+document.addEventListener('input',e=>{const k=e.target.dataset.v;if(k){S[k]=+e.target.value;sync()}});
+document.addEventListener('change',e=>{const k=e.target.dataset.s;if(k){S[k]=k==='root'?+e.target.value:e.target.value;setScale();sync()}});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-t]'),n=e.target.closest('[data-n]');if(t){const k=t.dataset.t;S[k]=!S[k];if(k==='set'&&S.set)S.spec=false;if(k==='spec'&&S.spec)S.set=false;sync()}else if(n)flip(+n.dataset.n)});
+document.addEventListener('keydown',e=>{if(e.target.matches('path[data-n]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();flip(+e.target.dataset.n)}});
+$('canvas:not([data-c=w])').forEach(c=>{let h=null;const at=e=>{const r=c.getBoundingClientRect();return L+(e.clientX-r.left)/r.width*(H-L)};
+ c.onpointerdown=e=>{const r=c.getBoundingClientRect(),p=at(e);if(c.dataset.c==='b'&&e.clientY-r.top>r.height-70){flip(Math.round(p)%12);return}h=Math.abs(p-S.lo)<Math.abs(p-S.hi)?'lo':'hi';c.setPointerCapture(e.pointerId)};
+ c.onpointermove=e=>{if(!h)return;const p=at(e);S[h]=h==='lo'?Math.max(L,Math.min(p,S.hi-3)):Math.min(H,Math.max(p,S.lo+3));if(still.matches)draw(900)};
+ c.onpointerup=c.onpointercancel=()=>h=null});
+F.innerHTML=[[0,'dormido, agua turbia'],[70,'despierto y contento'],[130,'empieza a largar humo'],[200,'colocadísimo']].map(([c,t],i)=>`<figure><svg viewBox="-14 -70 392 536" aria-hidden="true">${bong(c,2.2,'f'+i)}</svg><figcaption>${c}: ${t}</figcaption></figure>`).join('');
+sync();const loop=t=>{if(!still.matches)draw(t);requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+</script></body></html>
