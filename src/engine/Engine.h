@@ -36,11 +36,6 @@ private:
     double next(double glide) { return value += glide * (target - value); }
   };
 
-  struct SlotBins {
-    int first;
-    int last;
-  };
-
   void processBlock(float* const* audio, int samples, const EngineSettings& settings);
   void setTargets(const EngineSettings& settings);
   void publishVisuals();
@@ -57,7 +52,6 @@ private:
   ResonatorBank resonators_;
   VisualFeed visuals_;
   VisualFrame visualFrame_;
-  std::array<SlotBins, kVisualSlots> slotBins_{};
   Smoothed mix_, amount_, wetGain_, rangeGain_, outsideGain_, bypass_;
   std::vector<std::vector<float>> input_, tuned_, outside_, resonance_, delay_;
   std::vector<float*> inputPointers_, tunedPointers_, outsidePointers_, resonancePointers_, audioPointers_;

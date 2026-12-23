@@ -5,6 +5,7 @@
 
 #include <complex>
 #include <memory>
+#include <span>
 #include <vector>
 
 namespace spliffly {
@@ -14,16 +15,23 @@ struct TunerSettings {
   Range range;
 };
 
+struct Partial {
+  double originalHz = 0;
+  double tunedHz = 0;
+  double magnitude = 0;
+  bool inside = false;
+};
+
 class SpectralTuner {
 public:
+  static int latencyFor(double sampleRate);
   void prepare(double sampleRate, int channels);
   void reset();
   int latencySamples() const { return size_; }
   void process(const float* const* input, float* const* tuned, float* const* outside, int samples,
                const TunerSettings& settings);
   long framesProcessed() const { return framesProcessed_; }
-  const std::vector<double>& originalMagnitudes() const { return previousMagnitudes_; }
-  const std::vector<double>& tunedMagnitudes() const { return tunedMagnitudes_; }
+  std::span<const Partial> partials() const { return {partials_.data(), peakCount_}; }
 
 private:
   using Complex = std::complex<double>;
@@ -42,6 +50,8 @@ private:
     bool inside = false;
     int bins = 0;
     double phase = 0;
+    double originalHz = 0;
+    double tunedHz = 0;
   };
 
   void processFrame(const TunerSettings& settings);
@@ -63,7 +73,7 @@ private:
   std::vector<double> window_;
   std::vector<double> magnitudes_;
   std::vector<double> previousMagnitudes_;
-  std::vector<double> tunedMagnitudes_;
+  std::vector<Partial> partials_;
   std::vector<double> phases_;
   std::vector<double> nextPhases_;
   std::vector<int> peaks_;

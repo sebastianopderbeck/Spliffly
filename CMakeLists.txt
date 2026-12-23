@@ -34,15 +34,32 @@ FetchContent_Declare(Catch2 GIT_REPOSITORY https://github.com/catchorg/Catch2.gi
 FetchContent_Declare(JUCE GIT_REPOSITORY https://github.com/juce-framework/JUCE.git GIT_TAG 9.0.7 GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(Catch2 JUCE)
 
+juce_add_binary_data(spliffly_assets
+  HEADER_NAME SplifflyAssets.h
+  NAMESPACE assets
+  SOURCES
+    assets/Archivo-ExpandedBold.ttf
+    assets/Archivo-Medium.ttf
+    assets/Archivo-SemiBold.ttf)
+set_target_properties(spliffly_assets PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 add_library(spliffly_plugin_code INTERFACE)
 target_sources(spliffly_plugin_code INTERFACE
   src/plugin/Parameters.cpp
-  src/plugin/Processor.cpp)
+  src/plugin/Processor.cpp
+  src/ui/Character.cpp
+  src/ui/Controls.cpp
+  src/ui/Editor.cpp
+  src/ui/SpectrumView.cpp
+  src/ui/Theme.cpp
+  src/ui/VisualState.cpp
+  src/ui/Wheel.cpp)
 target_compile_definitions(spliffly_plugin_code INTERFACE
   JUCE_WEB_BROWSER=0
   JUCE_USE_CURL=0
   JUCE_VST3_CAN_REPLACE_VST2=0)
 target_link_libraries(spliffly_plugin_code INTERFACE
+  spliffly_assets
   spliffly_engine
   juce::juce_audio_utils
   juce::juce_recommended_config_flags)
@@ -79,7 +96,13 @@ catch_discover_tests(spliffly_tests)
 
 juce_add_console_app(spliffly_plugin_tests PRODUCT_NAME "spliffly_plugin_tests")
 target_sources(spliffly_plugin_tests PRIVATE
+  tests/CharacterTests.cpp
   tests/PluginTestsMain.cpp
-  tests/ProcessorTests.cpp)
+  tests/ProcessorTests.cpp
+  tests/UiTests.cpp)
 target_link_libraries(spliffly_plugin_tests PRIVATE spliffly_plugin_code Catch2::Catch2)
 catch_discover_tests(spliffly_plugin_tests)
+
+juce_add_console_app(spliffly_snapshots PRODUCT_NAME "spliffly_snapshots")
+target_sources(spliffly_snapshots PRIVATE tools/snapshots.cpp)
+target_link_libraries(spliffly_snapshots PRIVATE spliffly_plugin_code)

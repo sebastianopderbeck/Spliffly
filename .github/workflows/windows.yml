@@ -46,6 +46,7 @@ jobs:
           New-Item -ItemType Directory entrega | Out-Null
           Copy-Item -Recurse build/Spliffly_artefacts/Release/VST3/Spliffly.vst3 entrega/
           Copy-Item INSTALAR.md entrega/
+          Copy-Item assets/OFL.txt entrega/Archivo-OFL.txt
 
       - uses: actions/upload-artifact@v4
         with:

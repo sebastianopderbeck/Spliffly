@@ -11,19 +11,19 @@ constexpr double kTwoPi = 2.0 * std::numbers::pi;
 constexpr int kOverlap = 8;
 constexpr double kWindowPower = 3.0;
 
-int frameSizeFor(double sampleRate) {
+double wrap(double phase) { return std::remainder(phase, kTwoPi); }
+
+}
+
+int SpectralTuner::latencyFor(double sampleRate) {
   if (sampleRate <= 50000) return 4096;
   if (sampleRate <= 100000) return 8192;
   return 16384;
 }
 
-double wrap(double phase) { return std::remainder(phase, kTwoPi); }
-
-}
-
 void SpectralTuner::prepare(double sampleRate, int channels) {
   sampleRate_ = sampleRate;
-  size_ = frameSizeFor(sampleRate);
+  size_ = latencyFor(sampleRate);
   hop_ = size_ / kOverlap;
   const auto size = static_cast<size_t>(size_);
   const size_t bins = size / 2 + 1;
@@ -42,7 +42,7 @@ void SpectralTuner::prepare(double sampleRate, int channels) {
   }
   magnitudes_.resize(bins);
   previousMagnitudes_.resize(bins);
-  tunedMagnitudes_.resize(bins);
+  partials_.resize(bins);
   phases_.resize(bins);
   nextPhases_.resize(bins);
   peaks_.resize(bins);
@@ -57,7 +57,7 @@ void SpectralTuner::reset() {
     std::fill(channel.previous.begin(), channel.previous.end(), Complex{});
   }
   std::fill(previousMagnitudes_.begin(), previousMagnitudes_.end(), 0.0);
-  std::fill(tunedMagnitudes_.begin(), tunedMagnitudes_.end(), 0.0);
+  peakCount_ = 0;
   std::fill(phases_.begin(), phases_.end(), 0.0);
   position_ = 0;
   untilFrame_ = hop_;
@@ -95,15 +95,12 @@ void SpectralTuner::processFrame(const TunerSettings& settings) {
     int until = last;
     if (p + 1 < peakCount_)
       until = static_cast<int>(std::min_element(magnitudes_.begin() + peak, magnitudes_.begin() + peaks_[p + 1]) - magnitudes_.begin());
-    moveRegion(from, until, shiftForPeak(peak, attack, settings));
+    const auto shift = shiftForPeak(peak, attack, settings);
+    partials_[p] = {shift.originalHz, shift.tunedHz, magnitudes_[static_cast<size_t>(peak)], shift.inside};
+    moveRegion(from, until, shift);
     from = until + 1;
   }
   if (from <= last) moveRegion(from, last, {});
-  for (size_t k = 0; k < tunedMagnitudes_.size(); ++k) {
-    double power = 0;
-    for (const auto& channel : channels_) power += std::norm(channel.tunedBins[k]);
-    tunedMagnitudes_[k] = std::sqrt(power);
-  }
   synthesise();
   ++framesProcessed_;
   std::swap(phases_, nextPhases_);
@@ -152,12 +149,12 @@ SpectralTuner::Shift SpectralTuner::shiftForPeak(int peak, bool attack, const Tu
   const double expected = kTwoPi * peak / kOverlap;
   const double deviation = wrap(std::arg(loudest.frame[bin] * std::conj(loudest.previous[bin])) - expected);
   const double hz = (peak + deviation * kOverlap / kTwoPi) * sampleRate_ / size_;
-  if (hz < settings.range.lowHz || hz > settings.range.highHz) return {};
+  if (hz < settings.range.lowHz || hz > settings.range.highHz) return {false, 0, 0, hz, hz};
   const auto note = nearestNote(hzToMidi(hz), settings.notes);
-  if (!note) return {true, 0, 0};
+  if (!note) return {true, 0, 0, hz, hz};
   const double delta = midiToHz(*note) - hz;
   const double phase = attack ? 0.0 : wrap(phases_[bin] + kTwoPi * delta * hop_ / sampleRate_);
-  return {true, static_cast<int>(std::lround(delta * size_ / sampleRate_)), phase};
+  return {true, static_cast<int>(std::lround(delta * size_ / sampleRate_)), phase, hz, midiToHz(*note)};
 }
 
 void SpectralTuner::moveRegion(int from, int until, const Shift& shift) {

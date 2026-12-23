@@ -64,7 +64,7 @@ TEST_CASE("guardar y restaurar recupera todos los parametros y el tamano") {
     INFO(id);
     CHECK(value(copy, id) == Approx(value(original, id)).epsilon(1e-3).margin(1e-3));
   }
-  CHECK(copy.editorScale == Approx(1.25f));
+  CHECK(copy.editorScale.load() == Approx(1.25f));
 }
 
 TEST_CASE("un estado danado, vacio o incompleto deja valores validos") {
@@ -80,7 +80,7 @@ TEST_CASE("un estado danado, vacio o incompleto deja valores validos") {
   CHECK(value(processor, ids::scale) == 0);
   CHECK(value(processor, ids::gain) == Approx(0).margin(1e-4));
   CHECK(value(processor, ids::rangeHigh) == Approx(6000));
-  CHECK(processor.editorScale == Approx(1.5f));
+  CHECK(processor.editorScale.load() == Approx(1.5f));
 }
 
 TEST_CASE("tocar una nota parte de la escala actual y pasa a Personalizada") {
@@ -151,4 +151,9 @@ TEST_CASE("acepta mono y estereo, rechaza otros formatos") {
   CHECK(supported(Set::stereo(), Set::stereo()));
   CHECK_FALSE(supported(Set::mono(), Set::stereo()));
   CHECK_FALSE(supported(Set::create5point1(), Set::create5point1()));
+}
+
+TEST_CASE("la latencia se informa antes de preparar") {
+  Processor processor;
+  CHECK(processor.getLatencySamples() == 4096);
 }
