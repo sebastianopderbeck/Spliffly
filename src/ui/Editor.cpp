@@ -1,5 +1,7 @@
 #include "ui/Editor.h"
 
+#include <initializer_list>
+
 namespace spliffly {
 namespace {
 

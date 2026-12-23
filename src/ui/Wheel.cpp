@@ -3,6 +3,8 @@
 #include "plugin/Parameters.h"
 #include "ui/Theme.h"
 
+#include <cmath>
+
 namespace spliffly {
 namespace {
 
@@ -26,7 +28,7 @@ std::optional<int> noteAt(juce::Point<float> position, juce::Rectangle<float> wh
 
 Wheel::Wheel(juce::AudioProcessorValueTreeState& state) : state_(state), color_(state, ids::color, "", 0) { addAndMakeVisible(color_); }
 
-void Wheel::update(const VisualState& visuals, std::bitset<12> notes, float color, bool active) {
+void Wheel::update(const VisualState& visuals, NoteMask notes, float color, bool active) {
   visuals_ = visuals;
   notes_ = notes;
   mix_ = juce::jmin(color, 100.0f) / 100.0f;

@@ -3,6 +3,8 @@
 #include "plugin/Parameters.h"
 #include "ui/Theme.h"
 
+#include <cmath>
+
 namespace spliffly {
 namespace {
 

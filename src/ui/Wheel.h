@@ -1,5 +1,6 @@
 #pragma once
 
+#include "engine/Scale.h"
 #include "ui/Controls.h"
 #include "ui/VisualState.h"
 
@@ -12,7 +13,7 @@ std::optional<int> noteAt(juce::Point<float> position, juce::Rectangle<float> wh
 class Wheel : public juce::Component {
 public:
   explicit Wheel(juce::AudioProcessorValueTreeState& state);
-  void update(const VisualState& visuals, std::bitset<12> notes, float color, bool active);
+  void update(const VisualState& visuals, NoteMask notes, float color, bool active);
   void paint(juce::Graphics& g) override;
   void resized() override;
   void mouseDown(const juce::MouseEvent& event) override;
@@ -25,7 +26,7 @@ private:
   juce::AudioProcessorValueTreeState& state_;
   Knob color_;
   VisualState visuals_;
-  std::bitset<12> notes_;
+  NoteMask notes_;
   float mix_ = 1;
   bool active_ = true;
   std::optional<int> hovered_;
