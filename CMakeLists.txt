@@ -102,3 +102,7 @@ target_sources(spliffly_plugin_tests PRIVATE
   tests/UiTests.cpp)
 target_link_libraries(spliffly_plugin_tests PRIVATE spliffly_plugin_code Catch2::Catch2)
 catch_discover_tests(spliffly_plugin_tests)
+
+juce_add_console_app(spliffly_snapshots PRODUCT_NAME "spliffly_snapshots")
+target_sources(spliffly_snapshots PRIVATE tools/snapshots.cpp)
+target_link_libraries(spliffly_snapshots PRIVATE spliffly_plugin_code)
