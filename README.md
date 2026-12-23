@@ -7,11 +7,11 @@ Efecto VST3 para Windows que lleva melodías y acordes a la escala que elijas y 
 - **Tónica, escala y 12 notas:** eligen a dónde va cada frecuencia.
 - **Rango:** limita el efecto entre 100 Hz y 6 kHz.
 
-En desarrollo: la interfaz definitiva todavía no está incluida. El diseño está en [`docs/mockup/index.html`](docs/mockup/index.html).
+El personaje cambia con Color y se mueve con tu música. La rueda y el espectro muestran el sonido original y el afinado.
 
 ## Instalar
 
-Seguí los pasos de [INSTALAR.md](INSTALAR.md). El plugin compilado se descarga desde la última ejecución de **Actions**.
+Seguí los pasos de [INSTALAR.md](INSTALAR.md). El plugin compilado se descarga desde la última ejecución de **Actions**, en la sección **Artifacts**.
 
 ## Compilar
 
