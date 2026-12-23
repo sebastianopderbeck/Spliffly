@@ -3,6 +3,7 @@
 #include "engine/Engine.h"
 #include "plugin/Parameters.h"
 
+#include <atomic>
 #include <juce_audio_processors/juce_audio_processors.h>
 
 namespace spliffly {
@@ -40,7 +41,7 @@ public:
   void getStateInformation(juce::MemoryBlock& data) override;
   void setStateInformation(const void* data, int size) override;
 
-  float editorScale = 1.0f;
+  std::atomic<float> editorScale{1.0f};
 
 private:
   juce::AudioProcessorValueTreeState state_;

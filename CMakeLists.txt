@@ -48,7 +48,12 @@ target_sources(spliffly_plugin_code INTERFACE
   src/plugin/Parameters.cpp
   src/plugin/Processor.cpp
   src/ui/Character.cpp
-  src/ui/Theme.cpp)
+  src/ui/Controls.cpp
+  src/ui/Editor.cpp
+  src/ui/SpectrumView.cpp
+  src/ui/Theme.cpp
+  src/ui/VisualState.cpp
+  src/ui/Wheel.cpp)
 target_compile_definitions(spliffly_plugin_code INTERFACE
   JUCE_WEB_BROWSER=0
   JUCE_USE_CURL=0
@@ -93,6 +98,7 @@ juce_add_console_app(spliffly_plugin_tests PRODUCT_NAME "spliffly_plugin_tests")
 target_sources(spliffly_plugin_tests PRIVATE
   tests/CharacterTests.cpp
   tests/PluginTestsMain.cpp
-  tests/ProcessorTests.cpp)
+  tests/ProcessorTests.cpp
+  tests/UiTests.cpp)
 target_link_libraries(spliffly_plugin_tests PRIVATE spliffly_plugin_code Catch2::Catch2)
 catch_discover_tests(spliffly_plugin_tests)

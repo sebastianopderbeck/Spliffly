@@ -1,5 +1,7 @@
 #include "plugin/Processor.h"
 
+#include "ui/Editor.h"
+
 #include <cmath>
 
 namespace spliffly {
@@ -41,11 +43,11 @@ void Processor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&
   engine_.process(buffer.getArrayOfWritePointers(), buffer.getNumSamples(), settings_.read());
 }
 
-juce::AudioProcessorEditor* Processor::createEditor() { return new juce::GenericAudioProcessorEditor(*this); }
+juce::AudioProcessorEditor* Processor::createEditor() { return new Editor(*this); }
 
 void Processor::getStateInformation(juce::MemoryBlock& data) {
   auto tree = state_.copyState();
-  tree.setProperty(kEditorScale, editorScale, nullptr);
+  tree.setProperty(kEditorScale, editorScale.load(), nullptr);
   if (const auto xml = tree.createXml()) copyXmlToBinary(*xml, data);
 }
 
