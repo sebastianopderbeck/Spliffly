@@ -15,7 +15,9 @@ Processor::Processor()
                          .withInput("Entrada", juce::AudioChannelSet::stereo())
                          .withOutput("Salida", juce::AudioChannelSet::stereo())),
       state_(*this, nullptr, kStateTag, createParameterLayout()),
-      settings_(state_) {}
+      settings_(state_) {
+  setLatencySamples(SpectralTuner::latencyFor(44100));
+}
 
 bool Processor::isBusesLayoutSupported(const BusesLayout& layouts) const {
   const auto output = layouts.getMainOutputChannelSet();

@@ -152,3 +152,8 @@ TEST_CASE("acepta mono y estereo, rechaza otros formatos") {
   CHECK_FALSE(supported(Set::mono(), Set::stereo()));
   CHECK_FALSE(supported(Set::create5point1(), Set::create5point1()));
 }
+
+TEST_CASE("la latencia se informa antes de preparar") {
+  Processor processor;
+  CHECK(processor.getLatencySamples() == 4096);
+}
