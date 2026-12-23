@@ -15,6 +15,14 @@ double fromDecibels(double decibels) { return std::pow(10.0, decibels / 20.0); }
 
 float cleaned(float sample) { return std::isfinite(sample) ? std::clamp(sample, -kInputLimit, kInputLimit) : 0.0f; }
 
+void raise(std::array<float, kVisualSlots>& slots, double hz, float level) {
+  if (hz <= 0) return;
+  const auto slot = std::lround((hzToMidi(hz) - kVisualFirstMidi) * kVisualPerSemitone);
+  if (slot < 0 || slot >= kVisualSlots) return;
+  auto& value = slots[static_cast<size_t>(slot)];
+  value = std::max(value, level);
+}
+
 }
 
 float colorCompensationDb(float color) { return kFullColorCompensationDb * std::clamp((color - 100.0f) / 100.0f, 0.0f, 1.0f); }
@@ -39,15 +47,6 @@ void Engine::prepare(double sampleRate, int channels, int maxBlock) {
   allocate(resonance_, &resonancePointers_, maxBlock_);
   allocate(delay_, nullptr, latencySamples());
   audioPointers_.resize(count);
-  const double binsPerHz = latencySamples() / sampleRate;
-  const int lastBin = latencySamples() / 2;
-  for (int slot = 0; slot < kVisualSlots; ++slot) {
-    const double midi = kVisualFirstMidi + static_cast<double>(slot) / kVisualPerSemitone;
-    const double half = 0.5 / kVisualPerSemitone;
-    const int first = static_cast<int>(std::lround(midiToHz(midi - half) * binsPerHz));
-    const int last = static_cast<int>(std::lround(midiToHz(midi + half) * binsPerHz));
-    slotBins_[static_cast<size_t>(slot)] = {std::min(first, lastBin), std::min(last, lastBin)};
-  }
   reset();
 }
 
@@ -119,14 +118,12 @@ void Engine::processBlock(float* const* audio, int samples, const EngineSettings
 
 void Engine::publishVisuals() {
   const double scale = 4.0 / latencySamples() / std::sqrt(static_cast<double>(channelCount_));
-  const auto& original = tuner_.originalMagnitudes();
-  const auto& tuned = tuner_.tunedMagnitudes();
-  const auto loudest = [scale](const std::vector<double>& magnitudes, SlotBins bins) {
-    return static_cast<float>(scale * *std::max_element(magnitudes.begin() + bins.first, magnitudes.begin() + bins.last + 1));
-  };
-  for (size_t slot = 0; slot < slotBins_.size(); ++slot) {
-    visualFrame_.original[slot] = loudest(original, slotBins_[slot]);
-    visualFrame_.tuned[slot] = loudest(tuned, slotBins_[slot]);
+  visualFrame_.original.fill(0);
+  visualFrame_.tuned.fill(0);
+  for (const auto& partial : tuner_.partials()) {
+    const auto level = static_cast<float>(scale * partial.magnitude);
+    raise(visualFrame_.original, partial.originalHz, level);
+    if (partial.inside) raise(visualFrame_.tuned, partial.tunedHz, level);
   }
   for (int i = 0; i < ResonatorBank::kCount; ++i) {
     const auto slot = static_cast<size_t>((ResonatorBank::kFirstMidi + i - kVisualFirstMidi) * kVisualPerSemitone);

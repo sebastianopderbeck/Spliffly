@@ -8,6 +8,7 @@
 #include <functional>
 #include <limits>
 #include <new>
+#include <numbers>
 
 using namespace spliffly;
 using namespace signals;
@@ -168,4 +169,28 @@ TEST_CASE("los datos visuales ubican el original y lo afinado") {
   CHECK(std::abs(peak(frame.tuned) - (76 - kVisualFirstMidi) * kVisualPerSemitone) <= 1);
   CHECK(frame.level == Approx(0.212).margin(0.02));
   CHECK_FALSE(engine.visuals().read(frame));
+}
+
+TEST_CASE("las notas graves se muestran en su lugar") {
+  for (const double rate : {44100.0, 48000.0, 96000.0})
+    for (const int midi : {48, 52, 55, 60, 64, 69, 76}) {
+      for (const double offset : {0.0, 0.4}) {
+        Engine engine;
+        engine.prepare(rate, 1, 256);
+        auto settings = settingsWith(100);
+        settings.notes.reset();
+        settings.notes.set(static_cast<size_t>(midi % 12));
+        std::vector<float> audio(static_cast<size_t>(rate * 0.5));
+        const double step = 2 * std::numbers::pi * midiToHz(midi + offset) / rate;
+        for (size_t i = 0; i < audio.size(); ++i) audio[i] = static_cast<float>(0.3 * std::sin(step * static_cast<double>(i)));
+        float* channels[]{audio.data()};
+        engine.process(channels, static_cast<int>(audio.size()), settings);
+        VisualFrame frame;
+        REQUIRE(engine.visuals().read(frame));
+        const auto peak = [](const auto& slots) { return std::max_element(slots.begin(), slots.end()) - slots.begin(); };
+        INFO("Nota " << midi << " + " << offset << " a " << rate << " Hz");
+        CHECK(peak(frame.tuned) == (midi - kVisualFirstMidi) * kVisualPerSemitone);
+        CHECK(peak(frame.original) == std::lround((midi + offset - kVisualFirstMidi) * kVisualPerSemitone));
+      }
+    }
 }
